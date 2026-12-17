@@ -416,3 +416,66 @@ tr:hover td {
   padding: 2.25rem 1rem;
   color: var(--muted);
 }
+.hero-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  max-width: 780px;
+  margin: 3.5rem auto 0;
+  padding: 3rem 2rem;
+  text-align: center;
+}
+
+.hero-title {
+  margin: 0 0 0.9rem;
+  font-size: 2.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.hero-description {
+  margin: 0 auto 2rem;
+  max-width: 580px;
+  font-size: 1.05rem;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.hero-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2.25rem;
+  text-align: left;
+}
+
+.hero-feature {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.hero-feature h3 {
+  margin: 0 0 0.35rem;
+  font-size: 0.96rem;
+  color: var(--text);
+}
+
+.hero-feature p {
+  margin: 0;
+  font-size: 0.87rem;
+  color: var(--muted);
+}
+
+.hero-btn {
+  padding: 0.8rem 2.2rem;
+  font-size: 1.05rem;
+  border-radius: 8px;
+}
+
+.hero-btn:hover {
+  text-decoration: none;
+}

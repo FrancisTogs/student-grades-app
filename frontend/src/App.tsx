@@ -1,10 +1,11 @@
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { HomePage } from './pages/HomePage';
 import { StudentDetailPage } from './pages/StudentDetailPage';
 import { StudentsListPage } from './pages/StudentsListPage';
 
-const SWAGGER_URL = (
-  import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
-).replace(/\/$/, '') + '/docs';
+const SWAGGER_URL =
+  (import.meta.env.VITE_API_URL || 'http://localhost:3000/api').replace(/\/$/, '') +
+  '/docs';
 
 export function App() {
   return (
@@ -15,7 +16,8 @@ export function App() {
             Student Grades Manager
           </Link>
           <nav className="nav-links">
-            <Link to="/">Students</Link>
+            <Link to="/">Home</Link>
+            <Link to="/students">Students</Link>
             <a href={SWAGGER_URL} target="_blank" rel="noreferrer">
               API Docs (Swagger) ↗
             </a>
@@ -25,7 +27,8 @@ export function App() {
 
       <main className="container">
         <Routes>
-          <Route path="/" element={<StudentsListPage />} />
+          <Route path="/" element={<HomePage />} />
+          <Route path="/students" element={<StudentsListPage />} />
           <Route path="/students/:id" element={<StudentDetailPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

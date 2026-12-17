@@ -80,7 +80,7 @@ export function StudentDetailPage() {
 
     try {
       await api.deleteStudent(student.id);
-      navigate('/');
+      navigate('/students');
     } catch (err) {
       setPageError(err instanceof ApiError ? err.message : 'Failed to delete student.');
     }
@@ -189,7 +189,7 @@ export function StudentDetailPage() {
     return (
       <div className="card">
         <div className="alert alert-error">{pageError || 'Student not found.'}</div>
-        <Link to="/" className="btn btn-secondary">
+        <Link to="/students" className="btn btn-secondary">
           ← Back to Students
         </Link>
       </div>
@@ -201,7 +201,7 @@ export function StudentDetailPage() {
   return (
     <div>
       <div style={{ marginBottom: '1rem' }}>
-        <Link to="/">← Back to All Students</Link>
+        <Link to="/students">← Back to All Students</Link>
       </div>
 
       <div className="page-header">
