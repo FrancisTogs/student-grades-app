@@ -93,7 +93,7 @@ Three normalized PostgreSQL tables defined in `backend/prisma/schema.prisma`:
 
 - **Node.js** v20+ (developed and tested with `v24.19.0`)
 - **npm** v10+ (developed and tested with `12.0.2` — see the Prisma `install-scripts` note below)
-- **PostgreSQL** 15+ (developed and tested with `<paste version from psql --version>`, running on port `5432`) — or Docker
+- **PostgreSQL** 15+ (developed and tested with `<PostgreSQL 19.0>`, running on port `5432`) — or Docker
 - **Git**
 
 ### 1. Clone the repository
