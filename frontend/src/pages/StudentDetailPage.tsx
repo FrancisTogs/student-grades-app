@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api/client';
 import { StudentFormModal } from '../components/StudentFormModal';
 import type { StudentDetail, StudentPayload, Subject } from '../types';
+import { exportStudentGradesCsv } from '../utils/export';
 
 function getScoreBadgeClass(score: number): string {
   if (score >= 85) return 'badge badge-good';
@@ -21,6 +22,7 @@ export function StudentDetailPage() {
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
   const [bannerMsg, setBannerMsg] = useState<string | null>(null);
+  const [printedAt, setPrintedAt] = useState('');
 
   // Student edit modal
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -63,6 +65,16 @@ export function StudentDetailPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  const handleExportCsv = () => {
+    if (!student) return;
+    exportStudentGradesCsv(student);
+  };
+
+  const handlePrint = () => {
+    setPrintedAt(new Date().toLocaleString());
+    setTimeout(() => window.print(), 50);
+  };
 
   const handleUpdateStudent = async (payload: StudentPayload) => {
     if (!student) return;
@@ -145,7 +157,12 @@ export function StudentDetailPage() {
     if (!student) return;
     const numericScore = Number(editScore);
 
-    if (editScore.trim() === '' || Number.isNaN(numericScore) || numericScore < 0 || numericScore > 100) {
+    if (
+      editScore.trim() === '' ||
+      Number.isNaN(numericScore) ||
+      numericScore < 0 ||
+      numericScore > 100
+    ) {
       setFormErrors(['Updated score must be a number between 0 and 100.']);
       return;
     }
@@ -200,11 +217,23 @@ export function StudentDetailPage() {
 
   return (
     <div>
-      <div style={{ marginBottom: '1rem' }}>
+      <div className="print-only print-header">
+        <h1>Student Grade Sheet</h1>
+        <p className="print-meta">
+          <strong>
+            {student.firstName} {student.lastName}
+          </strong>{' '}
+          ({student.studentNumber}) · {student.email}
+          {student.course ? ` · ${student.course}` : ''}
+        </p>
+        <p className="print-meta">Generated: {printedAt || new Date().toLocaleString()}</p>
+      </div>
+
+      <div className="no-print" style={{ marginBottom: '1rem' }}>
         <Link to="/students">← Back to All Students</Link>
       </div>
 
-      <div className="page-header">
+      <div className="page-header no-print">
         <div>
           <h1 className="page-title">
             {student.firstName} {student.lastName}
@@ -215,6 +244,12 @@ export function StudentDetailPage() {
           </p>
         </div>
         <div className="actions-row">
+          <button type="button" className="btn btn-secondary" onClick={handleExportCsv}>
+            Export CSV
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={handlePrint}>
+            Print Grade Sheet
+          </button>
           <button type="button" className="btn btn-secondary" onClick={() => setIsEditOpen(true)}>
             Edit Student
           </button>
@@ -237,9 +272,9 @@ export function StudentDetailPage() {
         </div>
       </div>
 
-      {bannerMsg && <div className="alert alert-success">{bannerMsg}</div>}
+      {bannerMsg && <div className="alert alert-success no-print">{bannerMsg}</div>}
 
-      <div className="card">
+      <div className="card no-print">
         <h2 className="card-title">Add Grade for a Subject</h2>
         <p className="hint" style={{ marginTop: '-0.5rem', marginBottom: '1rem' }}>
           Type a brand-new subject name or choose from subjects already in the system.
@@ -315,9 +350,7 @@ export function StudentDetailPage() {
                       type="button"
                       className="pill-btn"
                       title={
-                        alreadyGraded
-                          ? 'Already graded for this student'
-                          : `Select ${subj.name}`
+                        alreadyGraded ? 'Already graded for this student' : `Select ${subj.name}`
                       }
                       style={alreadyGraded ? { opacity: 0.55 } : undefined}
                       onClick={() => setSubjectName(subj.name)}
@@ -353,7 +386,7 @@ export function StudentDetailPage() {
                   <th>Subject</th>
                   <th>Score</th>
                   <th>Remarks</th>
-                  <th>Actions</th>
+                  <th className="no-print">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -392,7 +425,7 @@ export function StudentDetailPage() {
                           grade.remarks || <span className="hint">—</span>
                         )}
                       </td>
-                      <td>
+                      <td className="no-print">
                         {isEditing ? (
                           <div className="actions-row">
                             <button
@@ -417,9 +450,7 @@ export function StudentDetailPage() {
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
-                              onClick={() =>
-                                startEditGrade(grade.id, grade.score, grade.remarks)
-                              }
+                              onClick={() => startEditGrade(grade.id, grade.score, grade.remarks)}
                             >
                               Edit
                             </button>
