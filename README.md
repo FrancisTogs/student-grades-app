@@ -6,11 +6,14 @@ A full-stack web application for managing students, dynamically entered subjects
 
 ## Features
 
-- **Student Management (CRUD):** Create, view, search/filter, edit, and delete students with duplicate protection on `student_number` and `email`.
+- **Landing Homepage:** Brief overview at `/` with a **Let's Go** button linking into the student roster at `/students`.
+- **Student Management (CRUD):** Create, view, search, sort, filter, edit, and delete students with duplicate protection on `student_number` and `email`.
+- **Sort & Filter Bar:** Search by ID, name, email, or course; filter by course or grade status (`All`, `Graded`, `Ungraded`, `85+`, `75–84`, `<75`); and sort via dropdown or clickable table column headers.
 - **Dynamic Subject Entry:** Type a brand-new subject when recording a grade—the backend automatically creates it on first use (case-insensitive deduplication)—or select from existing subjects via autocomplete and quick-pick pills.
 - **Grades per Subject (CRUD):** Add, inline-edit, and delete grades (validated between `0` and `100`) with optional remarks and automatic per-student and class averages.
-- **Relational Integrity:** Deleting a student cascades to remove their grades; subjects referenced by grades are protected from accidental deletion; duplicate `(student_id, subject_id)` grade entries are blocked.
-- **Input Validation & Error Handling:** Both client-side and server-side (`class-validator` / `ValidationPipe`) validation with clear HTTP status codes (`400`, `404`, `409`).
+- **Export CSV & Print Reports:** One-click CSV export (reflects active filters on `/students` and includes a summary row on `/students/:id`) and ink-friendly printable reports via `@media print`.
+- **Settings Menu & Dark Mode:** Navbar **Settings** dropdown houses the **API Docs (Swagger)** link and a persistent light/dark mode toggle (`localStorage`) paired with a green-blue-red-yellow-white gradient theme.
+- **Relational Integrity & Validation:** Deleting a student cascades to remove their grades; referenced subjects are protected from accidental deletion; duplicate `(student_id, subject_id)` entries are blocked. Client-side and server-side (`class-validator` / `ValidationPipe`) validation return clear `400`, `404`, and `409` responses.
 - **Interactive API Docs:** Live Swagger UI served at `/api/docs`.
 
 ---
@@ -48,10 +51,11 @@ student-grades-app/
 │   ├── src/
 │   │   ├── api/client.ts      # Typed fetch client & ApiError wrapper
 │   │   ├── components/        # StudentFormModal (Add/Edit)
-│   │   ├── pages/             # StudentsListPage, StudentDetailPage
+│   │   ├── pages/             # HomePage, StudentsListPage, StudentDetailPage
 │   │   ├── types/index.ts     # Shared TypeScript interfaces
-│   │   ├── App.tsx            # Routes & top navigation bar
-│   │   ├── index.css          # Responsive styling
+│   │   ├── utils/export.ts    # RFC-4180 CSV export helper
+│   │   ├── App.tsx            # Routes, navbar, Settings menu & dark mode
+│   │   ├── index.css          # Gradient theme, dark mode & print styles
 │   │   └── main.tsx
 │   └── .env.example
 ├── .gitignore
@@ -93,7 +97,7 @@ Three normalized PostgreSQL tables defined in `backend/prisma/schema.prisma`:
 
 - **Node.js** v20+ (developed and tested with `v24.19.0`)
 - **npm** v10+ (developed and tested with `12.0.2` — see the Prisma `install-scripts` note below)
-- **PostgreSQL** 15+ (developed and tested with `<PostgreSQL 19.0>`, running on port `5432`) — or Docker
+- **PostgreSQL** 15+ (developed and tested with `PostgreSQL 19`, running on port `5432`) — or Docker
 - **Git**
 
 ### 1. Clone the repository
@@ -111,7 +115,9 @@ Using `psql` (or pgAdmin):
 CREATE DATABASE student_grades;
 ```
 
-*(Optional Docker alternative if you don't have local PostgreSQL installed:)*
+> **Windows tip:** If `psql` is not on your `PATH`, open **SQL Shell (psql)** or **pgAdmin** from the Start menu and run the `CREATE DATABASE student_grades;` command there.
+
+*(Optional Docker alternative — only use port `5432` if local PostgreSQL isn't already running on it, otherwise change `-p 5432:5432` to `-p 5433:5432` and update the port in `backend/.env`:)*
 
 ```bash
 docker run --name student_grades_db -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=admin -e POSTGRES_DB=student_grades -p 5432:5432 -d postgres:16-alpine
@@ -148,7 +154,7 @@ PORT=3000
 FRONTEND_URL="http://localhost:5173"
 ```
 
-Run database migrations and seed sample data (4 students, 5 subjects, 8 grades):
+Run database migrations to create the tables and seed sample data (4 students, 5 subjects, 8 grades):
 
 ```bash
 npx prisma migrate dev
@@ -161,7 +167,7 @@ Start the backend server:
 npm run start:dev
 ```
 
-- API base URL: `http://localhost:3000/api`
+- API base URL: `http://localhost:3000/api` (port `3000`)
 - Swagger docs: `http://localhost:3000/api/docs`
 
 ### 4. Configure and run the Frontend
@@ -191,7 +197,7 @@ Start the Vite dev server:
 npm run dev
 ```
 
-- Frontend URL: `http://localhost:5173`
+- Frontend URL: `http://localhost:5173` (port `5173`)
 
 ---
 
@@ -225,6 +231,23 @@ Interactive documentation and request/response schemas are available at **`http:
 | `POST` | `/api/students/:studentId/grades` | Add a grade; auto-creates subject if new (`409` if duplicate for student) |
 | `PATCH` | `/api/students/:studentId/grades/:gradeId` | Update a grade's score (`0–100`) or remarks |
 | `DELETE` | `/api/students/:studentId/grades/:gradeId` | Remove a grade entry from a student |
+
+---
+
+## Design Choices & Future Improvements
+
+### Database & API Design Choices
+- **Three-table normalized schema (`students`, `subjects`, `grades`):** Keeps student records, dynamically entered subjects, and per-subject grades cleanly decoupled. `ON DELETE CASCADE` on `student_id` ensures deleting a student cleans up their grades; `ON DELETE RESTRICT` on `subject_id` prevents accidental deletion of referenced subjects; and a composite unique constraint on `(student_id, subject_id)` prevents duplicate subject grades per student.
+- **Dynamic, case-insensitive subjects:** Subjects are never hard-coded. `SubjectsService` trims whitespace and checks existing entries case-insensitively before inserting, so `"operating systems"` reuses `"Operating Systems"`, while `GET /api/subjects` feeds autocomplete suggestions and quick-pick pills in the UI.
+- **Modular NestJS + Prisma architecture:** Splitting `students`, `subjects`, and `grades` into separate modules with dedicated DTOs and a global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`) keeps validation, HTTP error codes (`400`, `404`, `409`), and Swagger documentation consistent.
+- **Resource-nested REST routes & frontend extras:** Grade endpoints are nested under `/api/students/:studentId/grades` to mirror ownership. The React frontend adds client-side sorting/filtering, CSV exports, printable grade sheets (`@media print`), and persistent dark mode without introducing extra backend dependencies.
+
+### What I Would Improve With More Time
+- **Database-level constraints:** Add a PostgreSQL `CHECK (score >= 0 AND score <= 100)` constraint and a case-insensitive unique index on `LOWER(name)` for `subjects` (or `CITEXT`) so integrity holds even on direct SQL writes.
+- **Automated testing:** Add Jest unit/integration tests for NestJS services/controllers and Vitest or Playwright tests covering core CRUD flows.
+- **Docker Compose & CI:** Add a `docker-compose.yml` for one-command Postgres + backend + frontend startup and a GitHub Actions workflow to verify build and tests on push.
+- **Full subject management & richer Swagger schemas:** Add endpoints to rename, merge, or delete unreferenced subjects; support clearing an optional `course` field back to `null` when editing a student; and add explicit response DTO schemas (`@ApiOkResponse` / `@ApiCreatedResponse`), `400` decorators on `DELETE` routes, and `@ApiOperation` metadata on `GET /api`.
+- **Pagination & UX polish:** Add server-side pagination for larger rosters, replace native `window.confirm()` dialogs with an in-app confirmation modal, and add auto-dismissing toast notifications.
 
 ---
 
