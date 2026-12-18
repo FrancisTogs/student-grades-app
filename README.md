@@ -115,7 +115,7 @@ Using `psql` (or pgAdmin):
 CREATE DATABASE student_grades;
 ```
 
-> **Windows tip:** If `psql` is not on your `PATH`, open **SQL Shell (psql)** or **pgAdmin** from the Start menu and run the `CREATE DATABASE student_grades;` command there.
+> **Windows tip:** If `psql` is not on your `PATH`, open **SQL Shell (psql) press Enter to accept each default (localhost, postgres, 5432, postgres)** or **pgAdmin** from the Start menu and run the `CREATE DATABASE student_grades;` command there.
 
 *(Optional Docker alternative — only use port `5432` if local PostgreSQL isn't already running on it, otherwise change `-p 5432:5432` to `-p 5433:5432` and update the port in `backend/.env`:)*
 
